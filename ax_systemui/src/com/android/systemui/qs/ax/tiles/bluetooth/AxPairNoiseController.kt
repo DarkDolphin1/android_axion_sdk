@@ -23,8 +23,9 @@ class AxPairNoiseController
 @Inject
 constructor(
     sppDriver: AxPairSppNoiseDriver,
+    nothingDriver: AxPairNothingNoiseDriver,
 ) {
-    private val drivers: List<AxPairNoiseDriver> = listOf(sppDriver)
+    private val drivers: List<AxPairNoiseDriver> = listOf(sppDriver, nothingDriver)
 
     private val _states = MutableStateFlow<Map<String, AxPairNoiseControlState>>(emptyMap())
     val states: StateFlow<Map<String, AxPairNoiseControlState>> = _states.asStateFlow()
