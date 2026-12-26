@@ -44,4 +44,18 @@
     <string name="ax_qs_reset_message">Reset only this orientation layout, or reset all quick settings layouts and column counts to default?</string>
     <string name="ax_qs_reset_current_layout">This layout</string>
     <string name="ax_qs_reset_all_layouts">Reset all</string>
+    <string name="ax_qs_bt_noise_control">Noise control</string>
+    <string name="ax_qs_bt_noise_off">Off</string>
+    <string name="ax_qs_bt_noise_off_short">Off</string>
+    <string name="ax_qs_bt_noise_anc">Noise canceling</string>
+    <string name="ax_qs_bt_noise_anc_short">ANC</string>
+    <string name="ax_qs_bt_noise_transparency">Transparency</string>
+    <string name="ax_qs_bt_noise_transparency_short">Trans.</string>
+    <string name="ax_qs_bt_noise_unknown">Tap to switch</string>
+    <string name="ax_qs_bt_noise_reading">Reading…</string>
+    <string name="ax_qs_bt_noise_switching">Switching…</string>
+    <string name="ax_qs_bt_noise_unavailable">Unavailable</string>
+    <string name="ax_qs_bt_noise_hint">Tap for next mode</string>
+    <string name="ax_qs_bt_page_overview">Device overview</string>
+    <string name="ax_qs_bt_page_controls">Device controls</string>
 </resources>

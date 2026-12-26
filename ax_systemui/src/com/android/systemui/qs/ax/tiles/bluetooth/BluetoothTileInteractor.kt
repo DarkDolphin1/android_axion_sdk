@@ -47,12 +47,14 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Immutable
@@ -63,6 +65,7 @@ data class AxBluetoothDeviceModel(
     val productImage: ImageBitmap?,
     val categoryIcon: Icon?,
     val isActiveAudio: Boolean,
+    val noiseControl: AxPairNoiseControlState? = null,
 )
 
 @Immutable
@@ -83,6 +86,7 @@ constructor(
     private val bluetoothController: BluetoothController,
     private val localBluetoothManager: LocalBluetoothManager?,
     private val artLoader: BluetoothDeviceArtLoader,
+    private val axPairNoiseController: AxPairNoiseController,
     @param:Application private val applicationScope: CoroutineScope,
     @param:Background private val backgroundDispatcher: CoroutineDispatcher,
     @param:Background private val backgroundExecutor: Executor,
@@ -149,6 +153,7 @@ constructor(
                         emptyList()
                     }
                 if (devices.isEmpty()) {
+                    axPairNoiseController.retainAddresses(emptySet())
                     flowOf(AxBluetoothTileSnapshot(enabled = enabled, connecting = connecting))
                 } else {
                     observeConnectedDevices(devices).transformLatest {
@@ -198,6 +203,25 @@ constructor(
                     }
                 }
             }
+            .combine(axPairNoiseController.states) { baseSnapshot, noiseStates ->
+                if (baseSnapshot.connectedDevices.isEmpty()) {
+                    baseSnapshot
+                } else {
+                    baseSnapshot.copy(
+                        connectedDevices =
+                            baseSnapshot.connectedDevices.map { device ->
+                                device.copy(
+                                    noiseControl =
+                                        axPairNoiseController.stateFor(
+                                            address = device.address,
+                                            name = device.name,
+                                            cachedStates = noiseStates,
+                                        )
+                                )
+                            }
+                    )
+                }
+            }
             .distinctUntilChanged()
             .flowOn(backgroundDispatcher)
             .stateIn(
@@ -205,6 +229,20 @@ constructor(
                 started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000L),
                 initialValue = AxBluetoothTileSnapshot(),
             )
+
+    fun refreshNoiseMode(address: String, name: String) {
+        if (!axPairNoiseController.supports(address, name)) return
+        applicationScope.launch {
+            axPairNoiseController.refresh(address, name)
+        }
+    }
+
+    fun cycleNoiseMode(address: String, name: String) {
+        if (!axPairNoiseController.supports(address, name)) return
+        applicationScope.launch {
+            axPairNoiseController.cycle(address, name)
+        }
+    }
 
     private fun observeConnectedDevices(devices: List<CachedBluetoothDevice>): Flow<Unit> =
         conflatedCallbackFlow {
@@ -283,6 +321,12 @@ constructor(
                     .sortedByDescending { device ->
                         runCatching { BluetoothUtils.isActiveMediaDevice(device) }.getOrDefault(false)
                     }
+
+            val connectedAddresses =
+                activeSorted
+                    .mapNotNull { dev -> runCatching { dev.address?.takeIf { it.isNotBlank() } }.getOrNull() }
+                    .toSet()
+            axPairNoiseController.retainAddresses(connectedAddresses)
 
             activeSorted.map { device ->
                 val address = runCatching { device.address.orEmpty() }.getOrDefault("")

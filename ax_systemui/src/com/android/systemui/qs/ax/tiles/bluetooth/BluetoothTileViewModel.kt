@@ -31,4 +31,12 @@ constructor(
 ) {
     val snapshot: StateFlow<AxBluetoothTileSnapshot>
         get() = interactor.snapshot
+
+    fun refreshNoiseMode(address: String, name: String) {
+        interactor.refreshNoiseMode(address, name)
+    }
+
+    fun cycleNoiseMode(address: String, name: String) {
+        interactor.cycleNoiseMode(address, name)
+    }
 }

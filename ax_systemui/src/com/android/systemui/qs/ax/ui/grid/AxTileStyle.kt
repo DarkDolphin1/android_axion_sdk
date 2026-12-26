@@ -141,6 +141,8 @@ fun AxLargeTileContent(
             toggleClick = toggleClick,
             onLongClick = onLongClick,
             interactionSource = interactionSource,
+            onRefreshNoiseMode = { address, name -> btViewModel.refreshNoiseMode(address, name) },
+            onCycleNoiseMode = { address, name -> btViewModel.cycleNoiseMode(address, name) },
             modifier = modifier,
         )
         return
